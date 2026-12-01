@@ -3,10 +3,10 @@ import "./styles.css";
 import { ThirdwebProvider } from "thirdweb/react";
 
 export const metadata: Metadata = {
-  title: "Bitcoin Explorer API · BrainPay",
+  title: "BrainPay Console · Bitcoin API & Zaprite Orders",
   description:
-    "Explore Bitcoin addresses, transactions and blocks with pay-per-request x402 endpoints, live blocks, Lightning / NWC, and thirdweb commerce.",
-  applicationName: "Bitcoin Explorer API",
+    "Explore pay-per-request Bitcoin endpoints, create Zaprite hosted checkout orders, and monitor organization order status.",
+  applicationName: "BrainPay Console",
 };
 
 export const viewport: Viewport = {

@@ -16,13 +16,16 @@
     "@x402/fetch": "2.32.0",
     "@x402/svm": "^2.32.0",
     "ai": "^5.0.294",
+    "drizzle-orm": "^0.45.4",
     "next": "^15.2.8",
+    "pg": "^8.23.1",
     "react": "^19",
     "react-dom": "^19",
     "thirdweb": "^5.122.1"
   },
   "devDependencies": {
     "@types/node": "22.13.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "typescript": "^5.8.2"
   }
