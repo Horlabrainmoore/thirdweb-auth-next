@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTC custody app preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0e1b2c;
+    --paper: #ffffff;
+    --mist: #f3f5f8;
+    --amber: #b7791f;
+    --alarm: #b42318;
+    --ink-70: #4a5566;
+    --ink-45: #7a8494;
+    --line: #dfe4eb;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--mist);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 32px 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .phone {
+    width: 360px;
+    max-width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 36px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(14, 27, 44, 0.06), 0 12px 32px rgba(14, 27, 44, 0.08);
+  }
+
+  .screen {
+    background: var(--paper);
+    border-radius: 26px;
+    overflow: hidden;
+    min-height: 680px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 20px 12px;
+  }
+
+  .vault-name { font-size: 15px; font-weight: 600; margin: 0; }
+  .vault-meta { font-size: 12px; color: var(--ink-70); margin: 0; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--ink-70);
+    background: var(--paper);
+  }
+
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .pill-dot.amber { background: var(--amber); }
+  .pill-dot.alarm { background: var(--alarm); }
+
+  .body {
+    padding: 0 20px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: var(--paper);
+  }
+
+  .card-muted { background: var(--mist); border-color: transparent; }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-45);
+    margin: 0 0 6px;
+  }
+
+  .balance-value {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .balance-unit { font-size: 16px; font-weight: 500; color: var(--ink-70); }
+
+  .muted { color: var(--ink-70); font-size: 13px; margin: 0; }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .action-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .action-btn.primary {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--amber);
+    color: var(--paper);
+    border-radius: 999px;
+    padding: 0 6px;
+  }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+
+  .list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .list-row:first-child { border-top: none; padding-top: 0; }
+
+  .row-title { font-size: 14px; font-weight: 500; margin: 0; }
+  .row-sub { font-size: 12px; color: var(--ink-70); margin: 0; }
+
+  .amount { font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap; }
+  .amount.out { color: var(--ink); }
+  .amount.in { color: var(--ink-70); }
+
+  .field label, .field .label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-70);
+    margin-bottom: 6px;
+  }
+
+  .input {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .input.mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+
+  .field-hint { font-size: 12px; color: var(--ink-45); margin: 6px 0 0; }
+
+  .policy {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 13px;
+    color: var(--ink-70);
+    margin: 0;
+  }
+
+  .check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .check.pass { background: var(--ink); color: var(--paper); }
+  .check.hold { border-color: var(--amber); color: var(--amber); }
+
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+    background: var(--mist);
+  }
+
+  .segmented button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px 4px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-70);
+    cursor: pointer;
+  }
+
+  .segmented button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(14, 27, 44, 0.08);
+  }
+
+  .signers { display: flex; flex-direction: column; gap: 10px; }
+
+  .signer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .signer-name { font-size: 14px; font-weight: 600; margin: 0; }
+  .signer-device { font-size: 12px; color: var(--ink-70); margin: 0; }
+
+  .status { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .status.approved { color: var(--ink); }
+  .status.waiting { color: var(--amber); }
+  .status.idle { color: var(--ink-45); }
+
+  .timelock {
+    border-left: 3px solid var(--amber);
+    background: var(--mist);
+    padding: 12px 14px;
+    border-radius: 0 10px 10px 0;
+    font-size: 13px;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .primary-btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    width: 100%;
+    margin-top: auto;
+  }
+
+  .primary-btn[disabled] {
+    background: var(--mist);
+    color: var(--ink-45);
+    cursor: not-allowed;
+  }
+
+  .secondary-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .tabbar button {
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 12px 4px 14px;
+    border: none;
+    background: transparent;
+    color: var(--ink-45);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tabbar button::before {
+    content: '';
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: transparent;
+  }
+
+  .tabbar button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+  .tabbar button[aria-selected="true"]::before { background: var(--ink); }
+
+  .qr {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 196px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+
+  .qr svg { width: 180px; height: 180px; display: block; }
+
+  .qr-fallback { font-size: 12px; color: var(--ink-70); margin: 0; text-align: center; }
+
+  .address-text {
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-all;
+    margin: 12px 0 0;
+    color: var(--ink);
+  }
+
+  .history { display: flex; flex-direction: column; gap: 8px; }
+
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .history-item time {
+    font-size: 12px;
+    color: var(--ink-70);
+    white-space: nowrap;
+  }
+
+  .history-item.ok time { color: var(--ink); font-weight: 600; }
+  .history-item.alarm time { color: var(--alarm); font-weight: 600; }
+
+  .verify-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .verify-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .verify-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .verdict-btns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .verdict-btns button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .verdict-btns button[aria-pressed="true"][data-verdict="matches"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .verdict-btns button[aria-pressed="true"][data-verdict="differs"] {
+    background: var(--alarm);
+    border-color: var(--alarm);
+    color: var(--paper);
+  }
+
+  .status.alarm { color: var(--alarm); }
+
+  .notice {
+    border-left: 3px solid var(--amber);
+    background: var(--mist);
+    padding: 12px 14px;
+    border-radius: 0 10px 10px 0;
+    font-size: 13px;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .notice.ok { border-left-color: var(--ink); }
+  .notice.alarm { border-left-color: var(--alarm); }
+
+  .screen-panel[hidden] { display: none; }
+
+  .screen-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 16px;
+  }
+
+  .annotations {
+    flex: 1;
+    min-width: 280px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .annotations h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .annotation {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    opacity: 0.55;
+    transition: opacity 200ms ease, border-color 200ms ease;
+  }
+
+  .annotation.active {
+    opacity: 1;
+    border-color: var(--ink);
+  }
+
+  .annotation h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+
+  .annotation p {
+    font-size: 13px;
+    color: var(--ink-70);
+    margin: 0;
+  }
+
+  .note-index {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-45);
+    margin-right: 6px;
+  }
+
+  button:focus-visible,
+  .input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .annotation { transition: none; }
+  }
+
+  @media (max-width: 720px) {
+    .annotations { max-width: 100%; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+  <main class="layout">
+    <section class="phone" aria-label="Wallet app preview">
+      <div class="screen">
+        <div class="status-bar" aria-hidden="true">
+          <span class="mono">9:41</span>
+          <span>Secure</span>
+        </div>
+
+        <!-- HOME -->
+        <div class="screen-panel" id="panel-home" data-screen="home">
+          <header class="app-header">
+            <div>
+              <p class="vault-name">Treasury vault</p>
+              <p class="vault-meta">2-of-3 multisig &middot; Mainnet</p>
+            </div>
+            <span class="pill"><span class="pill-dot"></span>Synced</span>
+          </header>
+
+          <div class="body">
+            <div class="card">
+              <p class="eyebrow">Total custody balance</p>
+              <p class="balance-value">428.6042 <span class="balance-unit">BTC</span></p>
+              <p class="muted mono">&asymp; $30,012,480.00 USD</p>
+              <p class="muted" style="margin-top:10px">Cold storage 97% &middot; Hot reserve 3%</p>
+            </div>
+
+            <div class="actions" role="group" aria-label="Quick actions">
+              <button class="action-btn primary" type="button" data-go="send">Send</button>
+              <button class="action-btn" type="button" data-go="receive">Receive</button>
+              <button class="action-btn" type="button" data-go="approvals">
+                Approvals <span class="count" aria-label="2 pending">2</span>
+              </button>
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Recent activity</p>
+              <ul class="list">
+                <li class="list-row">
+                  <div>
+                    <p class="row-title">Payroll batch, 14 outputs</p>
+                    <p class="row-sub">Confirmed &middot; 3 of 3 signers</p>
+                  </div>
+                  <span class="amount out">-18.2400</span>
+                </li>
+                <li class="list-row">
+                  <div>
+                    <p class="row-title">Custodian deposit</p>
+                    <p class="row-sub">Confirmed &middot; 6 blocks</p>
+                  </div>
+                  <span class="amount in">+120.0000</span>
+                </li>
+                <li class="list-row">
+                  <div>
+                    <p class="row-title">Vendor settlement</p>
+                    <p class="row-sub">Awaiting 1 more signer</p>
+                  </div>
+                  <span class="amount out">-4.0000</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEND -->
+        <div class="screen-panel" id="panel-send" data-screen="send" hidden>
+          <header class="app-header">
+            <div>
+              <p class="vault-name">Send bitcoin</p>
+              <p class="vault-meta">Creates a proposal. Nothing leaves until approved.</p>
+            </div>
+          </header>
+
+          <div class="body">
+            <div class="field">
+              <span class="label" id="amount-label">Amount</span>
+              <input class="input mono" type="text" inputmode="decimal" aria-labelledby="amount-label" value="4.0000 BTC" />
+              <p class="field-hint">Available 428.6042 BTC</p>
+            </div>
+
+            <div class="field">
+              <label for="recipient">Recipient address</label>
+              <input id="recipient" class="input mono" type="text" value="bc1q...7k2m9x" autocomplete="off" spellcheck="false" />
+              <p class="field-hint">Verified against the address book. First use requires a second approver.</p>
+            </div>
+
+            <div class="field">
+              <span class="label" id="fee-label">Network fee</span>
+              <div class="segmented" role="group" aria-labelledby="fee-label">
+                <button type="button" aria-pressed="false">Economy</button>
+                <button type="button" aria-pressed="true">Standard</button>
+                <button type="button" aria-pressed="false">Priority</button>
+              </div>
+            </div>
+
+            <div class="card card-muted">
+              <p class="eyebrow">Policy checks</p>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <p class="policy"><span class="check pass" aria-hidden="true">&#10003;</span>Destination on allowlist</p>
+                <p class="policy"><span class="check pass" aria-hidden="true">&#10003;</span>Within daily limit (50 BTC)</p>
+                <p class="policy"><span class="check hold" aria-hidden="true">!</span>Above 10 BTC requires 2 of 3 approvals</p>
+              </div>
+            </div>
+
+            <button class="primary-btn" type="button" data-go="approvals">Create proposal</button>
+          </div>
+        </div>
+
+        <!-- RECEIVE -->
+        <div class="screen-panel" id="panel-receive" data-screen="receive" hidden>
+          <header class="app-header">
+            <div>
+              <p class="vault-name">Receive bitcoin</p>
+              <p class="vault-meta">Deposits go to a fresh vault address.</p>
+            </div>
+            <span class="pill"><span class="pill-dot amber" id="receive-dot"></span><span id="receive-pill">Unverified</span></span>
+          </header>
+
+          <div class="body">
+            <div class="card">
+              <p class="eyebrow">Deposit address &middot; index <span class="mono" id="receive-index"></span></p>
+              <div class="qr" id="receive-qr" role="img" aria-label="QR code for the deposit address"></div>
+              <p class="address-text mono" id="receive-address"></p>
+              <p class="muted" style="margin-top:8px">2-of-3 P2WSH &middot; Mainnet</p>
+            </div>
+
+            <div class="card card-muted">
+              <p class="eyebrow">Verify on signer devices</p>
+              <p class="muted" style="margin-bottom:12px">Each hardware screen shows the address itself. Compare every character, then mark that signer's result.</p>
+              <div class="verify-list">
+                <div class="verify-row">
+                  <div class="verify-head">
+                    <p class="signer-name">Signer A &middot; Finance lead</p>
+                    <span class="status idle" data-status="A">Not checked</span>
+                  </div>
+                  <div class="verdict-btns" role="group" aria-label="Signer A result">
+                    <button type="button" data-signer="A" data-verdict="matches" aria-pressed="false">Matches</button>
+                    <button type="button" data-signer="A" data-verdict="differs" aria-pressed="false">Differs</button>
+                  </div>
+                </div>
+                <div class="verify-row">
+                  <div class="verify-head">
+                    <p class="signer-name">Signer B &middot; Ops director</p>
+                    <span class="status idle" data-status="B">Not checked</span>
+                  </div>
+                  <div class="verdict-btns" role="group" aria-label="Signer B result">
+                    <button type="button" data-signer="B" data-verdict="matches" aria-pressed="false">Matches</button>
+                    <button type="button" data-signer="B" data-verdict="differs" aria-pressed="false">Differs</button>
+                  </div>
+                </div>
+                <div class="verify-row">
+                  <div class="verify-head">
+                    <p class="signer-name">Signer C &middot; Recovery</p>
+                    <span class="status idle" data-status="C">Not checked</span>
+                  </div>
+                  <div class="verdict-btns" role="group" aria-label="Signer C result">
+                    <button type="button" data-signer="C" data-verdict="matches" aria-pressed="false">Matches</button>
+                    <button type="button" data-signer="C" data-verdict="differs" aria-pressed="false">Differs</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="notice" id="receive-notice" role="status" aria-live="polite"></p>
+
+            <button class="secondary-btn" type="button" id="receive-generate">Generate next address</button>
+            <button class="primary-btn" type="button" id="receive-copy" disabled>Copy address</button>
+            <p class="field-hint" id="receive-copy-hint" style="margin:0;text-align:center"></p>
+
+            <section class="history" aria-labelledby="receive-log-title">
+              <p class="eyebrow" id="receive-log-title">Verification log</p>
+              <p class="muted" id="receive-log-empty">No checks yet. Each mark, address change, and copy is recorded here.</p>
+              <ol class="history-list" id="receive-log" role="log" aria-labelledby="receive-log-title"></ol>
+            </section>
+          </div>
+        </div>
+
+        <!-- APPROVALS -->
+        <div class="screen-panel" id="panel-approvals" data-screen="approvals" hidden>
+          <header class="app-header">
+            <div>
+              <p class="vault-name">Pending approval</p>
+              <p class="vault-meta">Vendor settlement &middot; 4.0000 BTC</p>
+            </div>
+            <span class="pill"><span class="pill-dot amber"></span>Expires 18h</span>
+          </header>
+
+          <div class="body">
+            <div class="signers" aria-label="Signer status">
+              <div class="signer">
+                <div>
+                  <p class="signer-name">Signer A &middot; Finance lead</p>
+                  <p class="signer-device">Hardware key, air-gapped</p>
+                </div>
+                <span class="status approved">Approved</span>
+              </div>
+              <div class="signer">
+                <div>
+                  <p class="signer-name">Signer B &middot; Ops director</p>
+                  <p class="signer-device">Hardware key, USB</p>
+                </div>
+                <span class="status waiting">Waiting</span>
+              </div>
+              <div class="signer">
+                <div>
+                  <p class="signer-name">Signer C &middot; Recovery</p>
+                  <p class="signer-device">Offline cold card</p>
+                </div>
+                <span class="status idle">Not required</span>
+              </div>
+            </div>
+
+            <p class="timelock">Cooling-off period: 4 hours after the threshold is met. Any signer can veto during this window.</p>
+
+            <div class="card card-muted">
+              <p class="eyebrow">Review before signing</p>
+              <p class="row-title mono" style="font-size:13px;word-break:break-all;margin:0 0 6px">bc1q 9xk2 4f7a 0d1e 8rr3 ...</p>
+              <p class="muted">The device screen shows the full address and amount. Compare them before approving.</p>
+            </div>
+
+            <button class="secondary-btn" type="button">Reject proposal</button>
+          </div>
+        </div>
+
+        <!-- SECURITY -->
+        <div class="screen-panel" id="panel-security" data-screen="security" hidden>
+          <header class="app-header">
+            <div>
+              <p class="vault-name">Security &amp; recovery</p>
+              <p class="vault-meta">Last recovery drill 42 days ago</p>
+            </div>
+            <span class="pill"><span class="pill-dot alarm"></span>Action due</span>
+          </header>
+
+          <div class="body">
+            <div class="card">
+              <p class="eyebrow">Signer devices</p>
+              <ul class="list">
+                <li class="list-row">
+                  <div>
+                    <p class="row-title">Backup set 1 of 2</p>
+                    <p class="row-sub">Sealed in vault B, last checked 12 Oct</p>
+                  </div>
+                  <span class="status approved">Sealed</span>
+                </li>
+                <li class="list-row">
+                  <div>
+                    <p class="row-title">Firmware on Signer B</p>
+                    <p class="row-sub">Update 2.4.1 available</p>
+                  </div>
+                  <span class="status waiting">Review</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card card-muted">
+              <p class="eyebrow">Recovery drill</p>
+              <p class="muted">Restore one backup set on a test device. Verify it signs a test transaction on testnet.</p>
+            </div>
+
+            <button class="primary-btn" type="button">Start recovery drill</button>
+          </div>
+        </div>
+
+        <nav class="tabbar" aria-label="App sections" role="tablist">
+          <button type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="panel-home" data-tab="home">Home</button>
+          <button type="button" role="tab" id="tab-send" aria-selected="false" aria-controls="panel-send" data-tab="send" tabindex="-1">Send</button>
+          <button type="button" role="tab" id="tab-receive" aria-selected="false" aria-controls="panel-receive" data-tab="receive" tabindex="-1">Receive</button>
+          <button type="button" role="tab" id="tab-approvals" aria-selected="false" aria-controls="panel-approvals" data-tab="approvals" tabindex="-1">Approvals</button>
+          <button type="button" role="tab" id="tab-security" aria-selected="false" aria-controls="panel-security" data-tab="security" tabindex="-1">Security</button>
+        </nav>
+      </div>
+    </section>
+
+    <aside class="annotations" aria-label="Design notes">
+      <div>
+        <h1>Custody app preview</h1>
+        <p class="muted">Select a tab or screen to see how each element supports safety. Values are illustrative.</p>
+      </div>
+
+      <article class="annotation active" data-note="home">
+        <h2><span class="note-index">01</span>Balance and exposure</h2>
+        <p>Shows the cold/hot split so operators see where funds sit. Fiat value is informational; approvals are always in BTC.</p>
+      </article>
+
+      <article class="annotation" data-note="send">
+        <h2><span class="note-index">02</span>Proposal, not payment</h2>
+        <p>Sending creates a proposal. Policy checks run before any signer is asked, and amounts over the threshold require a second approver.</p>
+      </article>
+
+      <article class="annotation" data-note="receive">
+        <h2><span class="note-index">03</span>Verify before you share</h2>
+        <p>An address is shown on every hardware screen and must match on all three devices before it can be copied. A 2-of-3 vault only protects deposits that every signer can spend, so a compromised phone must not be able to swap the address.</p>
+      </article>
+
+      <article class="annotation" data-note="approvals">
+        <h2><span class="note-index">04</span>Multi-signer approval and veto</h2>
+        <p>Each signer approves on their own hardware key. A cooling-off window lets any signer stop a transaction that was created in error or under pressure.</p>
+      </article>
+
+      <article class="annotation" data-note="security">
+        <h2><span class="note-index">05</span>Recovery as a visible task</h2>
+        <p>Backup status and drill age are always on screen. A stale drill raises an alert, because an untested backup is not a backup.</p>
+      </article>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.screen-panel'));
+      var notes = Array.prototype.slice.call(document.querySelectorAll('[data-note]'));
+
+      function show(screen) {
+        tabs.forEach(function (tab) {
+          var selected = tab.getAttribute('data-tab') === screen;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+        panels.forEach(function (panel) {
+          panel.hidden = panel.getAttribute('data-screen') !== screen;
+        });
+        notes.forEach(function (note) {
+          note.classList.toggle('active', note.getAttribute('data-note') === screen);
+        });
+      }
+
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+          show(tab.getAttribute('data-tab'));
+        });
+        tab.addEventListener('keydown', function (event) {
+          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+          var next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+          tabs[next].focus();
+          show(tabs[next].getAttribute('data-tab'));
+        });
+      });
+
+      document.querySelectorAll('[data-go]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          show(button.getAttribute('data-go'));
+        });
+      });
+    })();
+
+    (function () {
+      var ADDRESS_BODY = 'k7m2x9v4d8r3t6y0p5n2w8e7u4h6s3a9f5g0j2l8c4z7q6d9r5t2m3x8y0';
+      var FIRST_INDEX = 14;
+      var SIGNERS = ['A', 'B', 'C'];
+
+      var index = FIRST_INDEX;
+      var verdicts = { A: 'idle', B: 'idle', C: 'idle' };
+      var lastState = 'unverified';
+      var entries = [];
+      var ENTRY_LIMIT = 50;
+      var VERDICT_LABELS = { matches: 'Matches', differs: 'Differs', idle: 'Not checked' };
+
+      var panel = document.getElementById('panel-receive');
+      var pill = document.getElementById('receive-pill');
+      var dot = document.getElementById('receive-dot');
+      var indexLabel = document.getElementById('receive-index');
+      var addressLabel = document.getElementById('receive-address');
+      var qrBox = document.getElementById('receive-qr');
+      var notice = document.getElementById('receive-notice');
+      var copyHint = document.getElementById('receive-copy-hint');
+      var copyButton = document.getElementById('receive-copy');
+      var logList = document.getElementById('receive-log');
+      var logEmpty = document.getElementById('receive-log-empty');
+
+      function addressFor(position) {
+        var offset = position - FIRST_INDEX;
+        return 'bc1q' + ADDRESS_BODY.slice(offset) + ADDRESS_BODY.slice(0, offset);
+      }
+
+      function groupAddress(address) {
+        return address.match(/.{1,4}/g).join(' ');
+      }
+
+      function matchedCount() {
+        return SIGNERS.filter(function (signer) { return verdicts[signer] === 'matches'; }).length;
+      }
+
+      function hasMismatch() {
+        return SIGNERS.some(function (signer) { return verdicts[signer] === 'differs'; });
+      }
+
+      function drawQr(address) {
+        if (typeof qrcode !== 'function') {
+          qrBox.innerHTML = '<p class="qr-fallback">QR unavailable. Verify the address text instead.</p>';
+          return;
+        }
+        var qr = qrcode(0, 'M');
+        qr.addData(address);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      }
+
+      function showAddress() {
+        var address = addressFor(index);
+        indexLabel.textContent = String(index);
+        addressLabel.textContent = groupAddress(address);
+        drawQr(address);
+      }
+
+      function setPill(label, dotClass) {
+        pill.textContent = label;
+        dot.className = dotClass;
+      }
+
+      function setNotice(tone, text) {
+        notice.className = tone ? 'notice ' + tone : 'notice';
+        notice.textContent = text;
+      }
+
+      function renderSigners() {
+        var labels = { matches: 'Matches', differs: 'Differs', idle: 'Not checked' };
+        var classes = { matches: 'approved', differs: 'alarm', idle: 'idle' };
+        SIGNERS.forEach(function (signer) {
+          var verdict = verdicts[signer];
+          var status = panel.querySelector('[data-status="' + signer + '"]');
+          status.textContent = labels[verdict];
+          status.className = 'status ' + classes[verdict];
+          panel.querySelectorAll('[data-signer="' + signer + '"]').forEach(function (button) {
+            button.setAttribute('aria-pressed', String(button.getAttribute('data-verdict') === verdict));
+          });
+        });
+      }
+
+      function renderStatus() {
+        var matched = matchedCount();
+        var state = hasMismatch() ? 'mismatch'
+          : matched === SIGNERS.length ? 'verified'
+          : matched > 0 ? 'partial'
+          : 'unverified';
+
+        if (state !== lastState && state === 'verified') {
+          logEvent('ok', 'All three devices match address ' + index + '. Copy unlocked.');
+        }
+        if (state !== lastState && state === 'mismatch') {
+          logEvent('alarm', 'Mismatch reported on address ' + index + '. Copy locked.');
+        }
+        lastState = state;
+
+        copyButton.disabled = state !== 'verified';
+
+        if (state === 'verified') {
+          setPill('Verified', 'pill-dot');
+          setNotice('ok', 'Verified on all three devices. The address can be shared now.');
+          copyHint.textContent = 'Share only this verified address.';
+        } else if (state === 'mismatch') {
+          setPill('Mismatch', 'pill-dot alarm');
+          setNotice('alarm', "A device shows a different address. Do not share this address. Check that signer's device before generating another.");
+          copyHint.textContent = 'Locked: a signer reported a mismatch.';
+        } else {
+          var partial = state === 'partial';
+          setPill(partial ? 'Verifying ' + matched + ' of 3' : 'Unverified', 'pill-dot amber');
+          setNotice('', partial
+            ? matched + ' of 3 devices match. Verification needs all three.'
+            : 'Not yet verified. Ask each signer to display this address on its own device, then mark the result for that signer.');
+          copyHint.textContent = 'Copy unlocks after all three devices match.';
+        }
+      }
+
+      function timestamp() {
+        return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      function renderLog() {
+        logList.textContent = '';
+        logEmpty.hidden = entries.length > 0;
+        entries.forEach(function (entry) {
+          var item = document.createElement('li');
+          item.className = entry.tone ? 'history-item ' + entry.tone : 'history-item';
+
+          var time = document.createElement('time');
+          time.className = 'mono';
+          time.textContent = entry.time;
+
+          var text = document.createElement('span');
+          text.textContent = entry.text;
+
+          item.appendChild(time);
+          item.appendChild(text);
+          logList.appendChild(item);
+        });
+      }
+
+      function logEvent(tone, text) {
+        entries.unshift({ time: timestamp(), tone: tone, text: text });
+        if (entries.length > ENTRY_LIMIT) entries.length = ENTRY_LIMIT;
+        renderLog();
+      }
+
+      function logVerdict(signer, verdict) {
+        var text = verdict === 'idle'
+          ? 'Signer ' + signer + ' cleared its mark on address ' + index + '.'
+          : 'Signer ' + signer + ' marked ' + VERDICT_LABELS[verdict] + ' on address ' + index + '.';
+        var tone = verdict === 'matches' ? 'ok' : verdict === 'differs' ? 'alarm' : '';
+        logEvent(tone, text);
+      }
+
+      function render() {
+        renderSigners();
+        renderStatus();
+      }
+
+      panel.addEventListener('click', function (event) {
+        var verdictButton = event.target.closest('[data-verdict]');
+        if (verdictButton) {
+          var signer = verdictButton.getAttribute('data-signer');
+          var verdict = verdictButton.getAttribute('data-verdict');
+          var next = verdicts[signer] === verdict ? 'idle' : verdict;
+          verdicts[signer] = next;
+          logVerdict(signer, next);
+          render();
+          return;
+        }
+
+        if (event.target.closest('#receive-generate')) {
+          index += 1;
+          SIGNERS.forEach(function (signer) { verdicts[signer] = 'idle'; });
+          showAddress();
+          logEvent('', 'Generated address index ' + index + '. Previous marks were reset.');
+          render();
+        }
+      });
+
+      copyButton.addEventListener('click', function () {
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(addressFor(index)).then(function () {
+          copyButton.textContent = 'Copied';
+          logEvent('', 'Verified address ' + index + ' copied.');
+          window.setTimeout(function () { copyButton.textContent = 'Copy address'; }, 1500);
+        }).catch(function () {
+          copyHint.textContent = 'Copy failed. Select the address text instead.';
+        });
+      });
+
+      showAddress();
+      render();
+    })();
+  </script>
+</body>
+</html>
