@@ -11,6 +11,7 @@ import { supportedEvmChains, baseChain } from "../../../lib/evm-chains";
 import { client as thirdwebClient } from "../../../lib/client";
 import { operations, validateOperationBody, type OperationId } from "../../../lib/bitcoin-operations";
 import { ThirdwebChat } from "./thirdweb-chat";
+import { ZapriteConsole } from "./zaprite-console";
 
 type ApiResult = {
   status: number;
@@ -28,7 +29,7 @@ function prettyJson(value: unknown) {
 export function ConsoleDashboard() {
   const account = useActiveAccount();
   const [selectedId, setSelectedId] = useState<OperationId>("address");
-  const [activeTool, setActiveTool] = useState<"api" | "chat" | "airdrop" | AssetToolMode>("api");
+  const [activeTool, setActiveTool] = useState<"api" | "zaprite" | "chat" | "airdrop" | AssetToolMode>("api");
   const [requestBody, setRequestBody] = useState(prettyJson(operations[0].example));
   const [approvePayment, setApprovePayment] = useState(false);
   const [confirmBroadcast, setConfirmBroadcast] = useState(false);
@@ -177,7 +178,8 @@ export function ConsoleDashboard() {
 
         <main className="operation-main">
           <nav className="tool-tabs" aria-label="Thirdweb tools">
-            <button type="button" className={`tool-tab${activeTool === "api" ? " is-active" : ""}`} onClick={() => setActiveTool("api")} aria-current={activeTool === "api" ? "page" : undefined}>API</button>
+            <button type="button" className={`tool-tab${activeTool === "api" ? " is-active" : ""}`} onClick={() => setActiveTool("api")} aria-current={activeTool === "api" ? "page" : undefined}>API Explorer</button>
+            <button type="button" className={`tool-tab${activeTool === "zaprite" ? " is-active" : ""}`} onClick={() => setActiveTool("zaprite")} aria-current={activeTool === "zaprite" ? "page" : undefined}>Zaprite</button>
             <button type="button" className={`tool-tab${activeTool === "swap" ? " is-active" : ""}`} onClick={() => setActiveTool("swap")} aria-current={activeTool === "swap" ? "page" : undefined}>Swap</button>
             <button type="button" className={`tool-tab${activeTool === "bridge" ? " is-active" : ""}`} onClick={() => setActiveTool("bridge")} aria-current={activeTool === "bridge" ? "page" : undefined}>Bridge</button>
             <button type="button" className={`tool-tab${activeTool === "buy" ? " is-active" : ""}`} onClick={() => setActiveTool("buy")} aria-current={activeTool === "buy" ? "page" : undefined}>Buy</button>
@@ -258,7 +260,7 @@ export function ConsoleDashboard() {
             </div>
 
             <div className="security-note"><span aria-hidden="true">i</span><p>Only the eight listed routes are proxied. Your wallet signs payment locally; no private key is sent to this app.</p></div>
-          </> : activeTool === "chat" ? <ThirdwebChat accountAddress={account?.address} /> : activeTool === "airdrop" ? <AirdropExample connectedAddress={account?.address} /> : <AssetTools mode={activeTool} />}
+          </> : activeTool === "chat" ? <ThirdwebChat accountAddress={account?.address} /> : activeTool === "zaprite" ? <ZapriteConsole /> : activeTool === "airdrop" ? <AirdropExample connectedAddress={account?.address} /> : <AssetTools mode={activeTool} />}
         </main>
       </div>
     </div>
