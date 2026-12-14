@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import "./styles.css";
+import "./exness.css";
 import { ThirdwebProvider } from "thirdweb/react";
 
 export const metadata: Metadata = {
-  title: "BrainPay Console · Bitcoin API & Zaprite Orders",
+  title: "BrainPay Trading Desk · Exness",
   description:
-    "Explore pay-per-request Bitcoin endpoints, create Zaprite hosted checkout orders, and monitor organization order status.",
-  applicationName: "BrainPay Console",
+    "Monitor an Exness trading account, review live positions, and submit controlled market orders from the BrainPay trading desk.",
+  applicationName: "BrainPay Trading Desk",
 };
 
 export const viewport: Viewport = {
