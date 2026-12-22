@@ -56,6 +56,7 @@ Open [http://localhost:3000](http://localhost:3000). The root page links to the 
 | `THIRDWEB_SECRET_KEY` | Server-side thirdweb features, including chat | Keep private. Do not prefix with `NEXT_PUBLIC_`. |
 | `THIRDWEB_ADMIN_PRIVATE_KEY` | `/connect-button` and `/jwt-cookie` server-auth examples | Use a dedicated key with no funds. Keep it private; never commit it. |
 | `ALCHEMY_API_KEY` | Optional Alchemy RPC example | Only needed for the Alchemy integration. |
+| `NEXT_PUBLIC_REOWN_PROJECT_ID` | BTC preview Bitcoin wallet connection | Public Reown AppKit project ID from https://dashboard.reown.com. The Bitcoin adapter uses it to open the wallet connection modal. |
 
 The `basic` example can use a client ID without a server secret/private key. The `check:env` command validates the full server-auth configuration; see `pnpm check:env -- --basic` to validate just the public-client setup. The `.env.example` contains variable names, not usable credentials.
 
