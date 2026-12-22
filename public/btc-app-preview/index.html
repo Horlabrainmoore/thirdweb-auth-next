@@ -130,6 +130,19 @@
 
   .wallet-connect:disabled { opacity: 0.7; cursor: wait; }
 
+  .wallet-error {
+    margin: -4px 20px 14px;
+    padding: 8px 10px;
+    border: 1px solid rgba(180, 35, 24, 0.25);
+    border-radius: 8px;
+    background: #fdf2f1;
+    color: var(--alarm);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .wallet-error[hidden] { display: none; }
+
   .sr-only {
     position: absolute;
     width: 1px;
@@ -631,6 +644,7 @@
             </div>
             <p class="sr-only" id="wallet-connect-status" role="status" aria-live="polite">No Bitcoin wallet connected.</p>
           </header>
+          <p class="wallet-error" id="wallet-connect-error" role="alert" hidden></p>
 
           <div class="body">
             <div class="card">
@@ -1159,55 +1173,198 @@
   <script type="module">
     const connectButton = document.getElementById('wallet-connect');
     const connectStatus = document.getElementById('wallet-connect-status');
+    const connectError = document.getElementById('wallet-connect-error');
+
+    const REOWN_PACKAGE_VERSION = '2.0.0';
+    const APP_KIT_MODULE = 'https://esm.sh/@reown/appkit@' + REOWN_PACKAGE_VERSION;
+    const BITCOIN_ADAPTER_MODULE = 'https://esm.sh/@reown/appkit-adapter-bitcoin@' + REOWN_PACKAGE_VERSION;
+    const NETWORKS_MODULE = 'https://esm.sh/@reown/appkit@' + REOWN_PACKAGE_VERSION + '/networks';
+
+    let appKitPromise = null;
     let connectedAddress = '';
+    let wasConnected = false;
+    let unsubscribeAccount = null;
+
+    class WalletConfigError extends Error {}
 
     function shortenAddress(address) {
       return address.length > 14 ? address.slice(0, 7) + '…' + address.slice(-5) : address;
     }
 
-    function clearConnection() {
-      connectedAddress = '';
+    function showError(message) {
+      connectError.textContent = message;
+      connectError.hidden = false;
+    }
+
+    function clearError() {
+      connectError.textContent = '';
+      connectError.hidden = true;
+    }
+
+    function setDisconnectedButton() {
+      connectButton.disabled = false;
       connectButton.textContent = 'Connect wallet';
       connectButton.title = '';
+      connectButton.removeAttribute('aria-busy');
       connectButton.setAttribute('aria-label', 'Connect Bitcoin wallet');
-      connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
+    }
+
+    function setConnectedButton(address) {
+      const shortAddress = shortenAddress(address);
+      connectButton.disabled = false;
+      connectButton.textContent = shortAddress;
+      connectButton.title = address;
+      connectButton.removeAttribute('aria-busy');
+      connectButton.setAttribute('aria-label', 'Disconnect wallet ' + shortAddress);
+    }
+
+    function paymentAddressFrom(account) {
+      if (!account) return '';
+
+      const accounts = Array.isArray(account.allAccounts) ? account.allAccounts : [];
+      const payment = accounts.find(function (entry) {
+        return entry.namespace === 'bip122' && entry.type === 'payment' && typeof entry.address === 'string';
+      });
+      if (payment) return payment.address;
+
+      const bitcoin = accounts.find(function (entry) {
+        return entry.namespace === 'bip122' && typeof entry.address === 'string';
+      });
+      if (bitcoin) return bitcoin.address;
+
+      return typeof account.address === 'string' && account.address.length > 0 ? account.address : '';
+    }
+
+    function handleAccountState(account) {
+      const address = account && account.isConnected ? paymentAddressFrom(account) : '';
+
+      if (address) {
+        wasConnected = true;
+        connectedAddress = address;
+        setConnectedButton(address);
+        clearError();
+        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + address + '. No transaction or signature was requested.';
+        return;
+      }
+
+      if (wasConnected) {
+        wasConnected = false;
+        connectedAddress = '';
+        setDisconnectedButton();
+        connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
+        return;
+      }
+
+      if (account && account.status === 'connecting') {
+        connectButton.disabled = true;
+        connectButton.textContent = 'Connecting…';
+        connectButton.setAttribute('aria-busy', 'true');
+        connectButton.setAttribute('aria-label', 'Connecting Bitcoin wallet');
+        return;
+      }
+
+      setDisconnectedButton();
+    }
+
+    async function loadAppKit() {
+      if (!appKitPromise) {
+        appKitPromise = (async function () {
+          const response = await fetch('/api/wallet-config', { cache: 'no-store' });
+          if (!response.ok) throw new WalletConfigError('Could not load the wallet configuration.');
+          const config = await response.json();
+          const projectId = typeof config.projectId === 'string' ? config.projectId.trim() : '';
+          if (!projectId) throw new WalletConfigError('No Reown project ID is configured.');
+
+          const [appKitModule, bitcoinAdapterModule, networksModule] = await Promise.all([
+            import(APP_KIT_MODULE),
+            import(BITCOIN_ADAPTER_MODULE),
+            import(NETWORKS_MODULE)
+          ]);
+
+          const bitcoinAdapter = new bitcoinAdapterModule.BitcoinAdapter({ projectId });
+          const modal = appKitModule.createAppKit({
+            adapters: [bitcoinAdapter],
+            networks: [networksModule.bitcoin],
+            metadata: {
+              name: 'Treasury vault',
+              description: 'Bitcoin custody wallet preview',
+              url: window.location.origin,
+              icons: [window.location.origin + '/favicon.ico']
+            },
+            projectId: projectId,
+            themeMode: 'light',
+            features: {
+              analytics: false,
+              email: false,
+              socials: []
+            }
+          });
+
+          if (!modal) throw new Error('AppKit did not initialize.');
+
+          await modal.ready();
+          if (unsubscribeAccount) unsubscribeAccount();
+          unsubscribeAccount = modal.subscribeAccount(handleAccountState, 'bip122');
+          handleAccountState(modal.getAccount('bip122'));
+          return modal;
+        })().catch(function (error) {
+          appKitPromise = null;
+          throw error;
+        });
+      }
+
+      return appKitPromise;
     }
 
     connectButton.addEventListener('click', async function () {
+      clearError();
+
       if (connectedAddress) {
-        clearConnection();
+        const addressToRestore = connectedAddress;
+        connectButton.disabled = true;
+        connectButton.textContent = 'Disconnecting…';
+        connectButton.setAttribute('aria-busy', 'true');
+        connectStatus.textContent = 'Disconnecting Bitcoin wallet…';
+        try {
+          const modal = await loadAppKit();
+          await modal.disconnect('bip122');
+          wasConnected = false;
+          connectedAddress = '';
+          setDisconnectedButton();
+          connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
+        } catch {
+          connectedAddress = addressToRestore;
+          setConnectedButton(addressToRestore);
+          connectStatus.textContent = 'Wallet disconnect was not completed. Try again.';
+          showError('Wallet disconnect was not completed. Try again.');
+        }
         return;
       }
 
       connectButton.disabled = true;
       connectButton.textContent = 'Connecting…';
-      connectStatus.textContent = 'Approve the read-only address request in your Bitcoin wallet.';
+      connectButton.setAttribute('aria-busy', 'true');
+      connectButton.setAttribute('aria-label', 'Connecting Bitcoin wallet');
+      connectStatus.textContent = 'Opening Bitcoin wallet options.';
 
       try {
-        const { request } = await import('https://esm.sh/sats-connect@4.2.0');
-        const response = await request('wallet_connect', {
-          message: 'Connect to view your Bitcoin payment address. This demo will not request a transaction or signature.',
-          addresses: ['payment']
-        });
-        const paymentAddress = response?.result?.addresses?.find(function (entry) {
-          return entry.purpose === 'payment' && typeof entry.address === 'string';
-        });
-
-        if (response?.status !== 'success' || !paymentAddress) {
-          throw new Error('No payment address was shared.');
+        const modal = await loadAppKit();
+        await modal.open();
+        if (!connectedAddress) {
+          setDisconnectedButton();
+          connectStatus.textContent = 'Choose a Bitcoin wallet in the AppKit window. No transaction or signature is requested.';
         }
-
-        connectedAddress = paymentAddress.address;
-        const shortAddress = shortenAddress(connectedAddress);
-        connectButton.textContent = shortAddress;
-        connectButton.title = connectedAddress;
-        connectButton.setAttribute('aria-label', 'Disconnect wallet ' + shortAddress);
-        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + connectedAddress + '. No transaction or signature was requested.';
-      } catch {
-        connectButton.textContent = 'Connect wallet';
-        connectStatus.textContent = 'Wallet connection was not completed. Install or unlock a compatible Bitcoin wallet, then try again.';
-      } finally {
-        connectButton.disabled = false;
+      } catch (error) {
+        setDisconnectedButton();
+        if (error instanceof WalletConfigError) {
+          const message = 'Bitcoin wallet connections need a Reown project ID. Add NEXT_PUBLIC_REOWN_PROJECT_ID in Vercel, then reload.';
+          connectStatus.textContent = message;
+          showError(message);
+        } else {
+          const message = 'Wallet connection was not completed. Try again or use another compatible Bitcoin wallet.';
+          connectStatus.textContent = message;
+          showError(message);
+        }
       }
     });
   </script>
