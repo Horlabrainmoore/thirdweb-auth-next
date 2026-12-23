@@ -172,6 +172,26 @@
 
   .card-muted { background: var(--mist); border-color: transparent; }
 
+  .network-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--mist);
+  }
+
+  .network-strip .eyebrow { margin: 0; }
+
+  .block-height {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
   .eyebrow {
     font-size: 11px;
     font-weight: 600;
@@ -647,6 +667,11 @@
           <p class="wallet-error" id="wallet-connect-error" role="alert" hidden></p>
 
           <div class="body">
+            <div class="network-strip" aria-label="Bitcoin network status">
+              <span class="eyebrow">Bitcoin mainnet</span>
+              <span class="mono block-height" id="home-block-height" role="status" aria-live="polite">Checking block height…</span>
+            </div>
+
             <div class="card">
               <p class="eyebrow">Total custody balance</p>
               <p class="balance-value">428.6042 <span class="balance-unit">BTC</span></p>
@@ -1180,6 +1205,7 @@
       var failed = false;
       var hint = document.getElementById('fee-estimate');
       var syncPill = document.getElementById('sync-pill');
+      var homeBlockHeight = document.getElementById('home-block-height');
       var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-fee-tier]'));
 
       function formatRate(rate) {
@@ -1193,6 +1219,7 @@
         });
         if (failed) {
           hint.textContent = 'Live fee estimate unavailable right now. Showing illustrative fee options.';
+          if (homeBlockHeight) homeBlockHeight.textContent = 'Unavailable';
           return;
         }
         if (!snapshot) {
@@ -1225,6 +1252,9 @@
             throw new Error('Unexpected response');
           }
           snapshot = data;
+          if (homeBlockHeight) {
+            homeBlockHeight.textContent = 'Block #' + data.blockHeight.toLocaleString('en-US');
+          }
           if (syncPill) {
             syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions';
           }
