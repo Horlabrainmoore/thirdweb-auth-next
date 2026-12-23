@@ -639,7 +639,7 @@
               <p class="vault-meta">2-of-3 multisig &middot; Mainnet</p>
             </div>
             <div class="header-actions">
-              <span class="pill"><span class="pill-dot"></span>Synced</span>
+              <span class="pill" id="sync-pill"><span class="pill-dot"></span>Synced</span>
               <button class="wallet-connect" id="wallet-connect" type="button" aria-label="Connect Bitcoin wallet">Connect wallet</button>
             </div>
             <p class="sr-only" id="wallet-connect-status" role="status" aria-live="polite">No Bitcoin wallet connected.</p>
@@ -716,10 +716,11 @@
             <div class="field">
               <span class="label" id="fee-label">Network fee</span>
               <div class="segmented" role="group" aria-labelledby="fee-label">
-                <button type="button" aria-pressed="false">Economy</button>
-                <button type="button" aria-pressed="true">Standard</button>
-                <button type="button" aria-pressed="false">Priority</button>
+                <button type="button" data-fee-tier="economy" aria-pressed="false">Economy</button>
+                <button type="button" data-fee-tier="standard" aria-pressed="true">Standard</button>
+                <button type="button" data-fee-tier="priority" aria-pressed="false">Priority</button>
               </div>
+              <p class="field-hint" id="fee-estimate" role="status" aria-live="polite">Checking live network fees…</p>
             </div>
 
             <div class="card card-muted">
@@ -904,7 +905,7 @@
     <aside class="annotations" aria-label="Design notes">
       <div>
         <h1>Custody app preview</h1>
-        <p class="muted">Select a tab or screen to see how each element supports safety. Values are illustrative.</p>
+        <p class="muted">Select a tab or screen to see how each element supports safety. Custody balances are illustrative; network fees are live from BlockCypher.</p>
       </div>
 
       <article class="annotation active" data-note="home">
@@ -1168,6 +1169,71 @@
 
       showAddress();
       render();
+    })();
+  </script>
+  <script>
+    (function () {
+      var TIER_NAMES = { economy: 'Economy', standard: 'Standard', priority: 'Priority' };
+      var TIERS = ['economy', 'standard', 'priority'];
+      var activeTier = 'standard';
+      var snapshot = null;
+      var failed = false;
+      var hint = document.getElementById('fee-estimate');
+      var syncPill = document.getElementById('sync-pill');
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-fee-tier]'));
+
+      function formatRate(rate) {
+        if (rate > 0 && rate < 0.1) return '<0.1';
+        return rate.toFixed(rate >= 10 ? 0 : 1);
+      }
+
+      function render() {
+        buttons.forEach(function (button) {
+          button.setAttribute('aria-pressed', String(button.getAttribute('data-fee-tier') === activeTier));
+        });
+        if (failed) {
+          hint.textContent = 'Live fee estimate unavailable right now. Showing illustrative fee options.';
+          return;
+        }
+        if (!snapshot) {
+          hint.textContent = 'Checking live network fees…';
+          return;
+        }
+        var rate = snapshot.feesSatPerVbyte[activeTier];
+        hint.textContent = TIER_NAMES[activeTier] + ' · ~' + formatRate(rate) + ' sat/vB · live from BlockCypher · block #' + snapshot.blockHeight.toLocaleString('en-US');
+      }
+
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          activeTier = button.getAttribute('data-fee-tier');
+          render();
+        });
+      });
+
+      render();
+
+      fetch('/api/bitcoin/network', { cache: 'no-store' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('Network request failed');
+          return response.json();
+        })
+        .then(function (data) {
+          var validFees = data && data.feesSatPerVbyte && TIERS.every(function (tier) {
+            return typeof data.feesSatPerVbyte[tier] === 'number' && isFinite(data.feesSatPerVbyte[tier]);
+          });
+          if (!validFees || typeof data.blockHeight !== 'number' || typeof data.unconfirmedTransactions !== 'number') {
+            throw new Error('Unexpected response');
+          }
+          snapshot = data;
+          if (syncPill) {
+            syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions';
+          }
+          render();
+        })
+        .catch(function () {
+          failed = true;
+          render();
+        });
     })();
   </script>
   <script type="module">
