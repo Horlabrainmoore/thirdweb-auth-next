@@ -172,6 +172,26 @@
 
   .card-muted { background: var(--mist); border-color: transparent; }
 
+  .network-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--mist);
+  }
+
+  .network-strip .eyebrow { margin: 0; }
+
+  .block-height {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
   .eyebrow {
     font-size: 11px;
     font-weight: 600;
@@ -190,6 +210,96 @@
   }
 
   .balance-unit { font-size: 16px; font-weight: 500; color: var(--ink-70); }
+
+  .lookup-form { display: flex; gap: 8px; }
+
+  .lookup-form .input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .lookup-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .lookup-btn:disabled { opacity: 0.7; cursor: wait; }
+
+  .lookup-error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--alarm);
+  }
+
+  .lookup-error[hidden] { display: none; }
+
+  .lookup-result {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .lookup-result[hidden] { display: none; }
+
+  .lookup-address {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ink-45);
+    word-break: break-all;
+    margin: 0 0 6px;
+  }
+
+  .lookup-balance {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .lookup-balance .balance-unit { font-size: 13px; }
+
+  .lookup-usd { font-size: 12px; margin-top: 2px; }
+
+  .lookup-usd[hidden] { display: none; }
+
+  .lookup-stats { margin: 0; }
+
+  .lookup-stats div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .lookup-stats div:first-child { border-top: none; padding-top: 0; }
+
+  .lookup-stats dt { font-size: 12px; color: var(--ink-70); margin: 0; }
+
+  .lookup-stats dd {
+    font-size: 12px;
+    text-align: right;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .lookup-source { margin: 0; }
 
   .muted { color: var(--ink-70); font-size: 13px; margin: 0; }
 
@@ -647,10 +757,15 @@
           <p class="wallet-error" id="wallet-connect-error" role="alert" hidden></p>
 
           <div class="body">
+            <div class="network-strip" aria-label="Bitcoin network status">
+              <span class="eyebrow">Bitcoin mainnet</span>
+              <span class="mono block-height" id="home-block-height" role="status" aria-live="polite">Checking block height…</span>
+            </div>
+
             <div class="card">
               <p class="eyebrow">Total custody balance</p>
               <p class="balance-value">428.6042 <span class="balance-unit">BTC</span></p>
-              <p class="muted mono">&asymp; $30,012,480.00 USD</p>
+              <p class="muted mono" id="home-usd-value">&asymp; $30,012,480.00 USD</p>
               <p class="muted" style="margin-top:10px">Cold storage 97% &middot; Hot reserve 3%</p>
             </div>
 
@@ -660,6 +775,32 @@
               <button class="action-btn" type="button" data-go="approvals">
                 Approvals <span class="count" aria-label="2 pending">2</span>
               </button>
+            </div>
+
+            <div class="card" id="address-lookup">
+              <p class="eyebrow">Address balance lookup</p>
+              <form class="lookup-form" id="address-lookup-form" novalidate>
+                <label class="sr-only" for="address-lookup-input">Bitcoin address</label>
+                <input class="input mono" id="address-lookup-input" name="address" type="text" placeholder="bc1q… or 1… / 3…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" aria-describedby="address-lookup-hint address-lookup-error" />
+                <button class="lookup-btn" id="address-lookup-submit" type="submit">Look up</button>
+              </form>
+              <p class="field-hint" id="address-lookup-hint">Checks any Bitcoin mainnet address live on-chain.</p>
+              <p class="lookup-error" id="address-lookup-error" role="alert" hidden></p>
+              <div class="lookup-result" id="address-lookup-result" hidden>
+                <div>
+                  <p class="lookup-address mono" id="lookup-address"></p>
+                  <p class="eyebrow" style="margin-bottom:2px">Confirmed balance</p>
+                  <p class="lookup-balance mono"><span id="lookup-confirmed">0</span> <span class="balance-unit">BTC</span></p>
+                  <p class="muted mono lookup-usd" id="lookup-usd" hidden></p>
+                </div>
+                <dl class="lookup-stats">
+                  <div><dt>Pending</dt><dd class="mono" id="lookup-pending">0 BTC</dd></div>
+                  <div><dt>Total received</dt><dd class="mono" id="lookup-received">0 BTC</dd></div>
+                  <div><dt>Transactions</dt><dd class="mono" id="lookup-tx">0</dd></div>
+                </dl>
+                <p class="field-hint lookup-source" id="lookup-source"></p>
+              </div>
+              <p class="sr-only" id="address-lookup-status" role="status" aria-live="polite"></p>
             </div>
 
             <div class="card">
@@ -905,12 +1046,12 @@
     <aside class="annotations" aria-label="Design notes">
       <div>
         <h1>Custody app preview</h1>
-        <p class="muted">Select a tab or screen to see how each element supports safety. Custody balances are illustrative; network fees are live from BlockCypher.</p>
+            <p class="muted">Select a tab or screen to see how each element supports safety. Custody balances are illustrative; network fees and address lookups are live from BlockCypher and market data from ChainGateway when connected.</p>
       </div>
 
       <article class="annotation active" data-note="home">
         <h2><span class="note-index">01</span>Balance and exposure</h2>
-        <p>Shows the cold/hot split so operators see where funds sit. Fiat value is informational; approvals are always in BTC.</p>
+        <p>Shows the cold/hot split so operators see where funds sit. Fiat value is informational; approvals are always in BTC. The lookup checks any mainnet address against its live on-chain balance, separate from the illustrative custody figures, and prefills with your connected wallet&apos;s address.</p>
       </article>
 
       <article class="annotation" data-note="send">
@@ -1175,11 +1316,15 @@
     (function () {
       var TIER_NAMES = { economy: 'Economy', standard: 'Standard', priority: 'Priority' };
       var TIERS = ['economy', 'standard', 'priority'];
+      var BALANCE_BTC = 428.6042;
       var activeTier = 'standard';
       var snapshot = null;
       var failed = false;
       var hint = document.getElementById('fee-estimate');
       var syncPill = document.getElementById('sync-pill');
+      var homeBlockHeight = document.getElementById('home-block-height');
+      var homeUsdValue = document.getElementById('home-usd-value');
+      var usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
       var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-fee-tier]'));
 
       function formatRate(rate) {
@@ -1193,6 +1338,7 @@
         });
         if (failed) {
           hint.textContent = 'Live fee estimate unavailable right now. Showing illustrative fee options.';
+          if (homeBlockHeight) homeBlockHeight.textContent = 'Unavailable';
           return;
         }
         if (!snapshot) {
@@ -1225,8 +1371,21 @@
             throw new Error('Unexpected response');
           }
           snapshot = data;
+          window.dispatchEvent(new CustomEvent('btc:network', { detail: data }));
+          if (homeBlockHeight) {
+            homeBlockHeight.textContent = 'Block #' + data.blockHeight.toLocaleString('en-US');
+            homeBlockHeight.title = data.blockHeightSource === 'ChainGateway'
+              ? 'Block height from ChainGateway'
+              : 'Block height from BlockCypher';
+          }
+          if (homeUsdValue && data.usdPrice && typeof data.usdPrice.priceUsd === 'number' && isFinite(data.usdPrice.priceUsd) && data.usdPrice.priceUsd > 0) {
+            homeUsdValue.textContent = '\u2248 ' + usdFormatter.format(BALANCE_BTC * data.usdPrice.priceUsd) + ' USD';
+            homeUsdValue.title = 'Valued at ' + usdFormatter.format(data.usdPrice.priceUsd) + ' per BTC · live from ChainGateway';
+          }
           if (syncPill) {
-            syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions';
+            var sourceNote = data.blockHeightSource === 'ChainGateway' ? ' · block height from ChainGateway' : '';
+            var priceNote = data.usdPrice && data.usdPrice.source === 'ChainGateway' ? ' · BTC/USD from ChainGateway' : '';
+            syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions · fees from BlockCypher' + sourceNote + priceNote;
           }
           render();
         })
@@ -1234,6 +1393,191 @@
           failed = true;
           render();
         });
+    })();
+  </script>
+  <script>
+    (function () {
+      var form = document.getElementById('address-lookup-form');
+      var input = document.getElementById('address-lookup-input');
+      var submit = document.getElementById('address-lookup-submit');
+      var errorBox = document.getElementById('address-lookup-error');
+      var resultBox = document.getElementById('address-lookup-result');
+      var addressLabel = document.getElementById('lookup-address');
+      var confirmedLabel = document.getElementById('lookup-confirmed');
+      var usdLabel = document.getElementById('lookup-usd');
+      var pendingLabel = document.getElementById('lookup-pending');
+      var receivedLabel = document.getElementById('lookup-received');
+      var txLabel = document.getElementById('lookup-tx');
+      var sourceLabel = document.getElementById('lookup-source');
+      var statusLabel = document.getElementById('address-lookup-status');
+      var hintLabel = document.getElementById('address-lookup-hint');
+      var defaultHint = hintLabel.textContent;
+      var usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+      var networkSnapshot = null;
+      var currentBalance = null;
+      var latestRequest = 0;
+      var prefilledAddress = '';
+
+      function isNonNegativeInteger(value) {
+        return typeof value === 'number' && isFinite(value) && value >= 0 && Math.floor(value) === value;
+      }
+
+      function formatBtc(satoshis, fixed) {
+        return (satoshis / 100000000).toLocaleString('en-US', fixed
+          ? { minimumFractionDigits: 8, maximumFractionDigits: 8 }
+          : { minimumFractionDigits: 0, maximumFractionDigits: 8 });
+      }
+
+      function checkedTime() {
+        return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      function renderUsd() {
+        if (!currentBalance) return;
+        var price = networkSnapshot && networkSnapshot.usdPrice;
+        if (!price || typeof price.priceUsd !== 'number' || !isFinite(price.priceUsd) || price.priceUsd <= 0) {
+          usdLabel.hidden = true;
+          return;
+        }
+        usdLabel.textContent = '\u2248 ' + usdFormatter.format((currentBalance.confirmedSatoshis / 100000000) * price.priceUsd) + ' USD';
+        usdLabel.title = 'Valued at ' + usdFormatter.format(price.priceUsd) + ' per BTC \u00b7 live from ChainGateway';
+        usdLabel.hidden = false;
+      }
+
+      function renderResult() {
+        var data = currentBalance;
+        if (!data) return;
+        addressLabel.textContent = data.address;
+        confirmedLabel.textContent = formatBtc(data.confirmedSatoshis, true);
+        pendingLabel.textContent = (data.unconfirmedSatoshis > 0 ? '+' : '') + formatBtc(data.unconfirmedSatoshis, false) + ' BTC';
+        receivedLabel.textContent = formatBtc(data.totalReceivedSatoshis, false) + ' BTC';
+        var txText = data.transactionCount.toLocaleString('en-US');
+        if (data.unconfirmedTransactionCount > 0) txText += ' +' + data.unconfirmedTransactionCount.toLocaleString('en-US');
+        txLabel.textContent = txText;
+        var source = 'Live from BlockCypher';
+        if (networkSnapshot && typeof networkSnapshot.blockHeight === 'number') {
+          source += ' \u00b7 block #' + networkSnapshot.blockHeight.toLocaleString('en-US');
+        }
+        sourceLabel.textContent = source + ' \u00b7 checked ' + checkedTime();
+        renderUsd();
+        resultBox.hidden = false;
+      }
+
+      function setLoading(loading) {
+        submit.disabled = loading;
+        submit.textContent = loading ? 'Looking up\u2026' : 'Look up';
+        form.setAttribute('aria-busy', String(loading));
+        if (loading) statusLabel.textContent = 'Looking up address balance.';
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+        statusLabel.textContent = message;
+      }
+
+      function resetLookupFeedback() {
+        latestRequest += 1;
+        currentBalance = null;
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+        resultBox.hidden = true;
+        setLoading(false);
+      }
+
+      function syncHint() {
+        var showingWalletAddress = prefilledAddress !== '' && input.value.trim() === prefilledAddress;
+        hintLabel.textContent = showingWalletAddress
+          ? 'Filled from your connected wallet. Look up to check its live balance.'
+          : defaultHint;
+      }
+
+      function fillFromWallet(address) {
+        var next = typeof address === 'string' ? address.trim() : '';
+
+        if (!next) {
+          if (prefilledAddress !== '' && input.value.trim() === prefilledAddress) {
+            input.value = '';
+            resetLookupFeedback();
+          }
+          prefilledAddress = '';
+          syncHint();
+          return;
+        }
+
+        prefilledAddress = next;
+        if (input.value !== next) {
+          input.value = next;
+          resetLookupFeedback();
+        }
+        syncHint();
+      }
+
+      window.addEventListener('btc:network', function (event) {
+        networkSnapshot = event.detail;
+        renderUsd();
+      });
+
+      window.addEventListener('btc:wallet', function (event) {
+        fillFromWallet(event.detail && event.detail.address);
+      });
+
+      input.addEventListener('input', syncHint);
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var address = input.value.trim();
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+
+        if (!address) {
+          latestRequest += 1;
+          currentBalance = null;
+          resultBox.hidden = true;
+          setLoading(false);
+          showError('Enter a Bitcoin address to look up.');
+          input.focus();
+          return;
+        }
+
+        var requestId = ++latestRequest;
+        currentBalance = null;
+        resultBox.hidden = true;
+        setLoading(true);
+
+        fetch('/api/bitcoin/address?address=' + encodeURIComponent(address), { cache: 'no-store' })
+          .then(function (response) {
+            return response.json().catch(function () { return null; }).then(function (data) {
+              if (!response.ok) {
+                var message = data && typeof data.error === 'string' ? data.error : 'Address balance lookup failed. Try again.';
+                throw new Error(message);
+              }
+              return data;
+            });
+          })
+          .then(function (data) {
+            if (requestId !== latestRequest) return;
+            var valid = data
+              && typeof data.address === 'string'
+              && isNonNegativeInteger(data.confirmedSatoshis)
+              && isNonNegativeInteger(data.unconfirmedSatoshis)
+              && isNonNegativeInteger(data.totalReceivedSatoshis)
+              && isNonNegativeInteger(data.transactionCount)
+              && isNonNegativeInteger(data.unconfirmedTransactionCount);
+            if (!valid) throw new Error('The balance response was incomplete. Try again.');
+            currentBalance = data;
+            errorBox.hidden = true;
+            renderResult();
+            statusLabel.textContent = 'Confirmed balance ' + formatBtc(data.confirmedSatoshis, false) + ' BTC for ' + data.address + '.';
+          })
+          .catch(function (error) {
+            if (requestId !== latestRequest) return;
+            showError(error instanceof Error && error.message ? error.message : 'Address balance lookup failed. Try again.');
+          })
+          .finally(function () {
+            if (requestId === latestRequest) setLoading(false);
+          });
+      });
     })();
   </script>
   <script type="module">
@@ -1301,21 +1645,27 @@
       return typeof account.address === 'string' && account.address.length > 0 ? account.address : '';
     }
 
+    function updateConnectedAddress(address) {
+      if (address === connectedAddress) return;
+      connectedAddress = address;
+      window.dispatchEvent(new CustomEvent('btc:wallet', { detail: { address: address } }));
+    }
+
     function handleAccountState(account) {
       const address = account && account.isConnected ? paymentAddressFrom(account) : '';
 
       if (address) {
         wasConnected = true;
-        connectedAddress = address;
+        updateConnectedAddress(address);
         setConnectedButton(address);
         clearError();
-        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + address + '. No transaction or signature was requested.';
+        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + address + '. Filled into the address lookup below. No transaction or signature was requested.';
         return;
       }
 
       if (wasConnected) {
         wasConnected = false;
-        connectedAddress = '';
+        updateConnectedAddress('');
         setDisconnectedButton();
         connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
         return;
@@ -1395,11 +1745,11 @@
           const modal = await loadAppKit();
           await modal.disconnect('bip122');
           wasConnected = false;
-          connectedAddress = '';
+          updateConnectedAddress('');
           setDisconnectedButton();
           connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
         } catch {
-          connectedAddress = addressToRestore;
+          updateConnectedAddress(addressToRestore);
           setConnectedButton(addressToRestore);
           connectStatus.textContent = 'Wallet disconnect was not completed. Try again.';
           showError('Wallet disconnect was not completed. Try again.');

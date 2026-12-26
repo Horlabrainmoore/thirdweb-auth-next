@@ -11,6 +11,8 @@ A community example project showing wallet-based authentication patterns with [t
 - `/connect-button` — wallet connection and authentication UI, with a protected page at `/connect-button/secure`.
 - `/jwt-cookie` — JWT-cookie authentication example, with a protected page at `/jwt-cookie/secure`.
 - `/api/chat` — optional thirdweb AI chat endpoint. It requires a server-side thirdweb secret key.
+- `/api/bitcoin/network` — live Bitcoin fee estimates from BlockCypher, with optional ChainGateway block height and BTC/USD price.
+- `/api/bitcoin/address?address=...` — live confirmed and unconfirmed balance for a validated Bitcoin mainnet address from BlockCypher. Powers the Home screen address lookup in the BTC preview.
 - `/api/bitcoin/[operation]` — Bitcoin-related API operations; inspect the route and configure any required provider credentials before use.
 - `alchemy-node-rpc/` — a standalone Node.js example for an Alchemy RPC request.
 
@@ -57,6 +59,8 @@ Open [http://localhost:3000](http://localhost:3000). The root page links to the 
 | `THIRDWEB_ADMIN_PRIVATE_KEY` | `/connect-button` and `/jwt-cookie` server-auth examples | Use a dedicated key with no funds. Keep it private; never commit it. |
 | `ALCHEMY_API_KEY` | Optional Alchemy RPC example | Only needed for the Alchemy integration. |
 | `NEXT_PUBLIC_REOWN_PROJECT_ID` | BTC preview Bitcoin wallet connection | Public Reown AppKit project ID from https://dashboard.reown.com. The Bitcoin adapter uses it to open the wallet connection modal. |
+| `CHAINGATEWAY_API_KEY` | Optional BTC preview live market data | Server-only ChainGateway bearer token. When set, `/api/bitcoin/network` uses ChainGateway for BTC/USD pricing and cross-checks the latest Bitcoin block height. |
+| `BLOCKCYPHER_API_KEY` | Optional BTC preview live network data | Server-only BlockCypher token for higher rate limits. Used by `/api/bitcoin/network` for fee estimates and `/api/bitcoin/address` for live address balances. Works without a token at lower limits. |
 
 The `basic` example can use a client ID without a server secret/private key. The `check:env` command validates the full server-auth configuration; see `pnpm check:env -- --basic` to validate just the public-client setup. The `.env.example` contains variable names, not usable credentials.
 
