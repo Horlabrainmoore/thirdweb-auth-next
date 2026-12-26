@@ -1051,7 +1051,7 @@
 
       <article class="annotation active" data-note="home">
         <h2><span class="note-index">01</span>Balance and exposure</h2>
-        <p>Shows the cold/hot split so operators see where funds sit. Fiat value is informational; approvals are always in BTC. The lookup checks any mainnet address against its live on-chain balance, separate from the illustrative custody figures.</p>
+        <p>Shows the cold/hot split so operators see where funds sit. Fiat value is informational; approvals are always in BTC. The lookup checks any mainnet address against its live on-chain balance, separate from the illustrative custody figures, and prefills with your connected wallet&apos;s address.</p>
       </article>
 
       <article class="annotation" data-note="send">
@@ -1410,10 +1410,13 @@
       var txLabel = document.getElementById('lookup-tx');
       var sourceLabel = document.getElementById('lookup-source');
       var statusLabel = document.getElementById('address-lookup-status');
+      var hintLabel = document.getElementById('address-lookup-hint');
+      var defaultHint = hintLabel.textContent;
       var usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
       var networkSnapshot = null;
       var currentBalance = null;
       var latestRequest = 0;
+      var prefilledAddress = '';
 
       function isNonNegativeInteger(value) {
         return typeof value === 'number' && isFinite(value) && value >= 0 && Math.floor(value) === value;
@@ -1473,10 +1476,53 @@
         statusLabel.textContent = message;
       }
 
+      function resetLookupFeedback() {
+        latestRequest += 1;
+        currentBalance = null;
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+        resultBox.hidden = true;
+        setLoading(false);
+      }
+
+      function syncHint() {
+        var showingWalletAddress = prefilledAddress !== '' && input.value.trim() === prefilledAddress;
+        hintLabel.textContent = showingWalletAddress
+          ? 'Filled from your connected wallet. Look up to check its live balance.'
+          : defaultHint;
+      }
+
+      function fillFromWallet(address) {
+        var next = typeof address === 'string' ? address.trim() : '';
+
+        if (!next) {
+          if (prefilledAddress !== '' && input.value.trim() === prefilledAddress) {
+            input.value = '';
+            resetLookupFeedback();
+          }
+          prefilledAddress = '';
+          syncHint();
+          return;
+        }
+
+        prefilledAddress = next;
+        if (input.value !== next) {
+          input.value = next;
+          resetLookupFeedback();
+        }
+        syncHint();
+      }
+
       window.addEventListener('btc:network', function (event) {
         networkSnapshot = event.detail;
         renderUsd();
       });
+
+      window.addEventListener('btc:wallet', function (event) {
+        fillFromWallet(event.detail && event.detail.address);
+      });
+
+      input.addEventListener('input', syncHint);
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -1599,21 +1645,27 @@
       return typeof account.address === 'string' && account.address.length > 0 ? account.address : '';
     }
 
+    function updateConnectedAddress(address) {
+      if (address === connectedAddress) return;
+      connectedAddress = address;
+      window.dispatchEvent(new CustomEvent('btc:wallet', { detail: { address: address } }));
+    }
+
     function handleAccountState(account) {
       const address = account && account.isConnected ? paymentAddressFrom(account) : '';
 
       if (address) {
         wasConnected = true;
-        connectedAddress = address;
+        updateConnectedAddress(address);
         setConnectedButton(address);
         clearError();
-        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + address + '. No transaction or signature was requested.';
+        connectStatus.textContent = 'Bitcoin wallet connected. Address: ' + address + '. Filled into the address lookup below. No transaction or signature was requested.';
         return;
       }
 
       if (wasConnected) {
         wasConnected = false;
-        connectedAddress = '';
+        updateConnectedAddress('');
         setDisconnectedButton();
         connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
         return;
@@ -1693,11 +1745,11 @@
           const modal = await loadAppKit();
           await modal.disconnect('bip122');
           wasConnected = false;
-          connectedAddress = '';
+          updateConnectedAddress('');
           setDisconnectedButton();
           connectStatus.textContent = 'Wallet disconnected from this preview. Wallet extension permissions remain unchanged.';
         } catch {
-          connectedAddress = addressToRestore;
+          updateConnectedAddress(addressToRestore);
           setConnectedButton(addressToRestore);
           connectStatus.textContent = 'Wallet disconnect was not completed. Try again.';
           showError('Wallet disconnect was not completed. Try again.');
