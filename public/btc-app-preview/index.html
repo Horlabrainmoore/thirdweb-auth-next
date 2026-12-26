@@ -675,7 +675,7 @@
             <div class="card">
               <p class="eyebrow">Total custody balance</p>
               <p class="balance-value">428.6042 <span class="balance-unit">BTC</span></p>
-              <p class="muted mono">&asymp; $30,012,480.00 USD</p>
+              <p class="muted mono" id="home-usd-value">&asymp; $30,012,480.00 USD</p>
               <p class="muted" style="margin-top:10px">Cold storage 97% &middot; Hot reserve 3%</p>
             </div>
 
@@ -930,7 +930,7 @@
     <aside class="annotations" aria-label="Design notes">
       <div>
         <h1>Custody app preview</h1>
-        <p class="muted">Select a tab or screen to see how each element supports safety. Custody balances are illustrative; network fees are live from BlockCypher.</p>
+            <p class="muted">Select a tab or screen to see how each element supports safety. Custody balances are illustrative; network fees are live from BlockCypher and market data from ChainGateway when connected.</p>
       </div>
 
       <article class="annotation active" data-note="home">
@@ -1200,12 +1200,15 @@
     (function () {
       var TIER_NAMES = { economy: 'Economy', standard: 'Standard', priority: 'Priority' };
       var TIERS = ['economy', 'standard', 'priority'];
+      var BALANCE_BTC = 428.6042;
       var activeTier = 'standard';
       var snapshot = null;
       var failed = false;
       var hint = document.getElementById('fee-estimate');
       var syncPill = document.getElementById('sync-pill');
       var homeBlockHeight = document.getElementById('home-block-height');
+      var homeUsdValue = document.getElementById('home-usd-value');
+      var usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
       var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-fee-tier]'));
 
       function formatRate(rate) {
@@ -1254,9 +1257,18 @@
           snapshot = data;
           if (homeBlockHeight) {
             homeBlockHeight.textContent = 'Block #' + data.blockHeight.toLocaleString('en-US');
+            homeBlockHeight.title = data.blockHeightSource === 'ChainGateway'
+              ? 'Block height from ChainGateway'
+              : 'Block height from BlockCypher';
+          }
+          if (homeUsdValue && data.usdPrice && typeof data.usdPrice.priceUsd === 'number' && isFinite(data.usdPrice.priceUsd) && data.usdPrice.priceUsd > 0) {
+            homeUsdValue.textContent = '\u2248 ' + usdFormatter.format(BALANCE_BTC * data.usdPrice.priceUsd) + ' USD';
+            homeUsdValue.title = 'Valued at ' + usdFormatter.format(data.usdPrice.priceUsd) + ' per BTC · live from ChainGateway';
           }
           if (syncPill) {
-            syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions';
+            var sourceNote = data.blockHeightSource === 'ChainGateway' ? ' · block height from ChainGateway' : '';
+            var priceNote = data.usdPrice && data.usdPrice.source === 'ChainGateway' ? ' · BTC/USD from ChainGateway' : '';
+            syncPill.title = 'Bitcoin mainnet · block #' + data.blockHeight.toLocaleString('en-US') + ' · ' + data.unconfirmedTransactions.toLocaleString('en-US') + ' unconfirmed transactions · fees from BlockCypher' + sourceNote + priceNote;
           }
           render();
         })
